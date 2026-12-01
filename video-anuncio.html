@@ -36,6 +36,22 @@
     align-items: center;
     gap: 32px;
     padding: 20px;
+    transition: background 0.3s ease;
+  }
+
+  /* MODO GRABACIÓN LIMPIA: OCULTA TODO MENOS EL VIDEO 9:16 */
+  body.recording-mode {
+    background: #000000;
+    padding: 0;
+    gap: 0;
+  }
+  body.recording-mode .studio-panel {
+    display: none !important;
+  }
+  body.recording-mode .stage-container {
+    box-shadow: none;
+    border-radius: 0;
+    transform: scale(1.06);
   }
 
   /* ==================== LIENZO 9:16 PARA GRABAR ==================== */
@@ -49,6 +65,7 @@
     box-shadow: 0 30px 80px rgba(0,0,0,0.9), 0 0 0 2px rgba(212,175,55,0.32);
     flex-shrink: 0;
     user-select: none;
+    transition: transform 0.35s ease, border-radius 0.35s ease;
   }
 
   /* Barra de estado tipo smartphone */
@@ -885,21 +902,21 @@
     <!-- Conteo regresivo 3-2-1 -->
     <div class="countdown-overlay" id="countdownOverlay">
       <div class="countdown-num" id="countdownNum">3</div>
-      <div class="countdown-hint">Prepara tu grabadora de pantalla...</div>
+      <div class="countdown-hint">Solo queda el video • Pulsa ESC para salir</div>
     </div>
   </div>
 
   <!-- ==================== PANEL LATERAL DE CONTROL Y GUIONES ==================== -->
   <div class="studio-panel">
     <h1>🎬 Estudio Fluido — Futbarber</h1>
-    <p class="lead">Todo ocurre en vivo y sin cortes: el <b>Cliente</b> agenda paso a paso, el <b>Barbero</b> recibe la cita y cobra su comisión, y el <b>Admin</b> ve el cierre total en tiempo real.</p>
+    <p class="lead">Al iniciar, este panel desaparece y queda <b>solo la pantalla del video</b> centrada en fondo negro para grabar limpio. Pulsa <b>ESC</b> en cualquier momento para volver.</p>
 
     <div class="mode-grid">
       <button class="mode-btn active" id="btnModeDemo" onclick="selectMode('demo')">🎬 Demo Completa (42s)</button>
       <button class="mode-btn" id="btnModePromo" onclick="selectMode('promo')">🔥 Promo Rápida (28s)</button>
     </div>
 
-    <button class="btn-play-main" onclick="startWithCountdown()">▶ Iniciar Grabación (Conteo 3-2-1)</button>
+    <button class="btn-play-main" onclick="startWithCountdown()">▶ Grabar Solo Pantalla (Conteo 3-2-1)</button>
     <button class="btn-secondary" onclick="resetAll()">↺ Reiniciar Escena</button>
 
     <div class="script-box" id="scriptBox"></div>
@@ -1006,8 +1023,14 @@
     requestAnimationFrame(frame);
   }
 
+  function exitRecordingMode() {
+    document.body.classList.remove('recording-mode');
+    document.getElementById('countdownOverlay').classList.remove('show');
+  }
+
   function resetAll() {
     clearAllTimers();
+    exitRecordingMode();
     document.getElementById('progressFill').style.width = '0%';
     document.getElementById('viewsTrack').style.transform = 'translateX(0px)';
     document.getElementById('scrollClient').style.transform = 'translateY(0px)';
@@ -1049,6 +1072,7 @@
 
   function startWithCountdown() {
     resetAll();
+    document.body.classList.add('recording-mode');
     const overlay = document.getElementById('countdownOverlay');
     const numEl = document.getElementById('countdownNum');
     overlay.classList.add('show');
@@ -1191,6 +1215,11 @@
       document.getElementById('captionBar').classList.remove('show');
       document.getElementById('outroOverlay').classList.add('show');
     }, t(37200));
+
+    // Al terminar el video, sale del modo grabación y devuelve el panel
+    schedule(() => {
+      exitRecordingMode();
+    }, t(43000));
   }
 
   function copyScript() {
@@ -1199,6 +1228,11 @@
     btn.textContent = '✅ ¡Guion copiado!';
     setTimeout(() => btn.textContent = '📋 Copiar Guion para ElevenLabs / CapCut', 2000);
   }
+
+  // Tecla ESC para salir del modo grabación en cualquier momento
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') resetAll();
+  });
 
   selectMode('demo');
 </script>
