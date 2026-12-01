@@ -3,278 +3,655 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Futbarber — Estudio de Video en Vivo (App Real Admin + Barbero)</title>
+<title>Futbarber — Estudio de Video Fluido (Cliente + Barbero + Admin)</title>
 <style>
   :root {
-    --bg: #07080B;
-    --panel: #11141C;
+    --bg-outer: #050608;
+    --bg-app: #0B0E14;
+    --card: #141923;
+    --card-hi: #1C2331;
+    --border: rgba(255, 255, 255, 0.08);
     --gold: #D4AF37;
-    --gold-light: #F3D06B;
-    --wa: #25D366;
+    --gold-hi: #F6D876;
+    --green: #25D366;
+    --blue: #38BDF8;
     --text: #F8FAFC;
     --muted: #94A3B8;
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
   body {
-    background: var(--bg);
+    background: radial-gradient(circle at 20% 20%, #111827 0%, var(--bg-outer) 70%);
     color: var(--text);
     min-height: 100vh;
     display: flex;
     justify-content: center;
     align-items: center;
-    gap: 28px;
-    padding: 18px;
+    gap: 32px;
+    padding: 20px;
   }
 
-  /* MARCO TELÉFONO 9:16 CON APP REAL EMBEBIDA */
-  .phone-stage {
+  /* ==================== LIENZO 9:16 PARA GRABAR ==================== */
+  .stage-container {
     position: relative;
-    width: 375px;
-    height: 667px;
-    background: #000;
-    border-radius: 34px;
+    width: 360px;
+    height: 640px;
+    border-radius: 36px;
+    background: var(--bg-app);
     overflow: hidden;
-    box-shadow: 0 25px 70px rgba(0,0,0,0.9), 0 0 0 2px rgba(212,175,55,0.35);
+    box-shadow: 0 30px 80px rgba(0,0,0,0.9), 0 0 0 2px rgba(212,175,55,0.32);
     flex-shrink: 0;
+    user-select: none;
   }
 
-  .progress-track {
+  /* Barra de estado tipo smartphone */
+  .status-bar {
     position: absolute;
     top: 0; left: 0; right: 0;
-    height: 4px;
-    background: rgba(255,255,255,0.12);
-    z-index: 90;
+    height: 30px;
+    padding: 0 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: #E2E8F0;
+    z-index: 60;
+    background: linear-gradient(180deg, rgba(11,14,20,0.95) 0%, rgba(11,14,20,0) 100%);
   }
-  .progress-bar {
-    height: 100%;
-    width: 0%;
-    background: linear-gradient(90deg, var(--gold), var(--gold-light));
-    transition: width 0.25s linear;
+  .notch {
+    width: 84px;
+    height: 18px;
+    background: #000;
+    border-radius: 99px;
   }
 
-  /* INDICADOR DE VISTA ACTUAL (ADMIN / CLIENTE / BARBERO) */
-  .view-pill {
+  /* Barra de progreso del video */
+  .video-progress {
     position: absolute;
-    top: 12px;
-    left: 14px;
-    background: rgba(11, 13, 16, 0.88);
-    backdrop-filter: blur(8px);
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: rgba(255,255,255,0.08);
+    z-index: 95;
+  }
+  .video-progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--gold), var(--gold-hi));
+    transition: width 0.15s linear;
+  }
+
+  /* Píldora de rol activo (Cliente / Barbero / Admin) */
+  .role-banner {
+    position: absolute;
+    top: 34px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(15, 20, 29, 0.92);
+    backdrop-filter: blur(10px);
     border: 1px solid rgba(212,175,55,0.45);
-    color: var(--gold-light);
-    font-size: 11px;
+    color: var(--gold-hi);
+    font-size: 10.5px;
     font-weight: 800;
-    padding: 5px 11px;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    padding: 5px 13px;
     border-radius: 99px;
-    z-index: 80;
+    z-index: 65;
     display: flex;
     align-items: center;
     gap: 6px;
-    letter-spacing: 0.4px;
-    transition: all 0.3s ease;
+    white-space: nowrap;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+    transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
   }
-  .view-pill .dot {
+  .role-dot {
     width: 7px; height: 7px;
     border-radius: 50%;
-    background: var(--wa);
-    box-shadow: 0 0 8px var(--wa);
+    background: var(--green);
+    box-shadow: 0 0 8px var(--green);
   }
 
-  /* IFRAME REAL DE LA APP EN PRODUCCIÓN */
-  .app-viewport {
+  /* Notificación Push / WhatsApp deslizante desde arriba */
+  .push-notif {
     position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
-    background: #0B0D10;
+    top: -110px;
+    left: 12px;
+    right: 12px;
+    background: rgba(16, 36, 26, 0.96);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(37, 211, 102, 0.55);
+    border-radius: 16px;
+    padding: 11px 13px;
+    z-index: 88;
+    box-shadow: 0 14px 32px rgba(0,0,0,0.65);
+    transition: top 0.55s cubic-bezier(0.22, 1, 0.36, 1);
   }
-  iframe#realAppFrame {
-    width: 100%;
-    height: 100%;
-    border: none;
-    transition: transform 1.2s cubic-bezier(0.22, 1, 0.36, 1);
-    transform-origin: center top;
+  .push-notif.gold-notif {
+    background: rgba(28, 24, 14, 0.96);
+    border-color: rgba(212, 175, 55, 0.65);
   }
-
-  /* CURSOR SIMULADO CON ONDA DE CLIC */
-  .fake-cursor {
-    position: absolute;
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    background: rgba(243, 208, 107, 0.9);
-    border: 2px solid #0B0D10;
-    box-shadow: 0 4px 14px rgba(212,175,55,0.7);
-    z-index: 85;
-    pointer-events: none;
-    opacity: 0;
-    transform: translate(-50%, -50%);
-    transition: top 0.85s cubic-bezier(0.25, 1, 0.5, 1), left 0.85s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.25s ease;
-  }
-  .fake-cursor.clicking::after {
-    content: "";
-    position: absolute;
-    inset: -10px;
-    border-radius: 50%;
-    border: 2px solid var(--gold-light);
-    animation: ripple 0.55s ease-out;
-  }
-  @keyframes ripple {
-    0% { transform: scale(0.4); opacity: 1; }
-    100% { transform: scale(1.8); opacity: 0; }
-  }
-
-  /* SUBTÍTULO / BANNER FLOTANTE INFERIOR DINÁMICO */
-  .caption-toast {
-    position: absolute;
-    bottom: 22px;
-    left: 14px;
-    right: 14px;
-    background: rgba(11, 13, 16, 0.92);
-    backdrop-filter: blur(10px);
-    border: 1px solid rgba(255,255,255,0.12);
-    border-left: 3px solid var(--gold);
-    border-radius: 14px;
-    padding: 11px 14px;
-    z-index: 82;
-    opacity: 0;
-    transform: translateY(10px);
-    transition: opacity 0.35s ease, transform 0.35s ease;
-    pointer-events: none;
-  }
-  .caption-toast.show {
-    opacity: 1;
-    transform: translateY(0);
-  }
-  .caption-tag {
+  .push-notif.show { top: 36px; }
+  .push-head {
+    display: flex;
+    justify-content: space-between;
     font-size: 10px;
     font-weight: 800;
-    text-transform: uppercase;
-    color: var(--gold-light);
-    letter-spacing: 0.8px;
+    color: var(--green);
     margin-bottom: 3px;
+    letter-spacing: 0.4px;
   }
-  .caption-text {
-    font-size: 13px;
-    font-weight: 600;
+  .push-notif.gold-notif .push-head { color: var(--gold-hi); }
+  .push-body {
+    font-size: 11.5px;
     line-height: 1.35;
-    color: #F8FAFC;
+    color: #F1F5F9;
   }
 
-  /* PANEL DE CONTROLES (SE OCULTA AL REPRODUCIR) */
-  .controls-dock {
+  /* Contenedor horizontal fluido de las 3 vistas (SIN CORTES) */
+  .views-track {
     position: absolute;
-    bottom: 16px;
-    left: 16px;
-    right: 16px;
-    background: rgba(15, 19, 26, 0.96);
-    border: 1px solid rgba(212,175,55,0.4);
-    border-radius: 18px;
-    padding: 14px;
-    z-index: 95;
+    inset: 0;
     display: flex;
-    flex-direction: column;
-    gap: 10px;
-    transition: opacity 0.3s ease, transform 0.3s ease;
+    width: 300%;
+    height: 100%;
+    transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
   }
-  .controls-dock.hidden {
-    opacity: 0;
-    pointer-events: none;
-    transform: translateY(24px);
+  .app-view {
+    width: 360px;
+    height: 640px;
+    padding: 72px 16px 96px;
+    overflow: hidden;
+    position: relative;
+    flex-shrink: 0;
   }
-  .mode-tabs {
+  .scroll-canvas {
+    transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+  }
+
+  /* Cabecera interna de la app */
+  .app-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+  .logo-txt {
+    font-size: 17px;
+    font-weight: 900;
+    letter-spacing: 0.4px;
+  }
+  .logo-txt span { color: var(--gold); }
+  .sub-tag {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 4px 9px;
+    border-radius: 99px;
+    background: rgba(255,255,255,0.06);
+    color: var(--muted);
+  }
+
+  .section-label {
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    color: var(--muted);
+    margin: 12px 0 7px;
+  }
+
+  /* Tarjetas de servicio / selección */
+  .service-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 11px 13px;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: all 0.28s ease;
+  }
+  .service-card.selected {
+    background: rgba(212, 175, 55, 0.14);
+    border-color: var(--gold);
+    box-shadow: 0 0 0 1px rgba(212,175,55,0.3), 0 8px 20px rgba(212,175,55,0.12);
+    transform: scale(1.015);
+  }
+  .srv-title { font-size: 13px; font-weight: 700; }
+  .srv-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .srv-price { font-size: 13.5px; font-weight: 900; color: var(--gold-hi); }
+
+  /* Grid de barberos */
+  .barbers-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .barber-chip {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 10px 6px;
+    text-align: center;
+    transition: all 0.28s ease;
+  }
+  .barber-chip.selected {
+    background: rgba(212, 175, 55, 0.15);
+    border-color: var(--gold);
+    transform: translateY(-2px);
+  }
+  .avatar {
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    margin: 0 auto 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-size: 12px;
+    background: #1F2937;
+    color: var(--gold-hi);
+    border: 1px solid rgba(212,175,55,0.35);
+  }
+  .b-name { font-size: 11.5px; font-weight: 700; }
+  .b-role { font-size: 9.5px; color: var(--muted); }
+
+  /* Slots de hora */
+  .slots-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
+  }
+  .slot-btn {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 4px;
+    text-align: center;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #CBD5E1;
+    transition: all 0.25s ease;
+  }
+  .slot-btn.busy { opacity: 0.32; text-decoration: line-through; }
+  .slot-btn.selected {
+    background: var(--gold);
+    color: #090B0F;
+    border-color: var(--gold-hi);
+    font-weight: 900;
+    transform: scale(1.03);
+  }
+
+  /* Inputs simulados con escritura real */
+  .field-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 9px 12px;
+    margin-bottom: 8px;
+    transition: border-color 0.25s ease;
+  }
+  .field-box.typing { border-color: var(--gold); }
+  .field-lbl { font-size: 10px; color: var(--muted); margin-bottom: 2px; }
+  .field-val { font-size: 13px; font-weight: 600; min-height: 18px; color: #FFF; }
+  .caret {
+    display: inline-block;
+    width: 2px; height: 13px;
+    background: var(--gold);
+    vertical-align: middle;
+    margin-left: 2px;
+    animation: blink 0.7s infinite;
+  }
+  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+
+  /* Botón principal de acción */
+  .cta-app-btn {
+    width: 100%;
+    margin-top: 8px;
+    padding: 12px;
+    border-radius: 13px;
+    border: none;
+    background: linear-gradient(135deg, var(--gold), #B68A1E);
+    color: #080A0F;
+    font-size: 13px;
+    font-weight: 900;
+    text-align: center;
+    transition: all 0.3s ease;
+    box-shadow: 0 10px 24px rgba(212,175,55,0.22);
+  }
+  .cta-app-btn.pressed { transform: scale(0.96); }
+  .cta-app-btn.success {
+    background: var(--green);
+    color: #052010;
+    box-shadow: 0 10px 24px rgba(37,211,102,0.3);
+  }
+
+  /* ==================== VISTA BARBERO ==================== */
+  .kpi-row {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 8px;
+    margin-bottom: 12px;
   }
-  .tab-btn {
-    background: #1C222E;
-    border: 1px solid transparent;
-    color: var(--muted);
-    padding: 9px 8px;
-    border-radius: 10px;
+  .kpi-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 11px 12px;
+  }
+  .kpi-lbl { font-size: 10px; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+  .kpi-num { font-size: 18px; font-weight: 900; margin-top: 3px; color: #FFF; }
+  .kpi-num.gold { color: var(--gold-hi); }
+  .kpi-num.green { color: var(--green); }
+
+  .agenda-item {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-left: 3px solid #475569;
+    border-radius: 13px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: all 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .agenda-item.done { border-left-color: var(--green); opacity: 0.85; }
+  .agenda-item.active-chair { border-left-color: var(--blue); background: rgba(56,189,248,0.08); }
+  .agenda-item.new-booking {
+    border-left-color: var(--gold);
+    background: rgba(212,175,55,0.14);
+    border-color: rgba(212,175,55,0.5);
+    opacity: 0;
+    max-height: 0;
+    padding-top: 0; padding-bottom: 0;
+    margin-bottom: 0;
+    overflow: hidden;
+  }
+  .agenda-item.new-booking.visible {
+    opacity: 1;
+    max-height: 90px;
+    padding-top: 10px; padding-bottom: 10px;
+    margin-bottom: 8px;
+  }
+  .ag-time { font-size: 11px; font-weight: 800; color: var(--gold-hi); }
+  .ag-client { font-size: 13px; font-weight: 700; margin-top: 1px; }
+  .ag-srv { font-size: 10.5px; color: var(--muted); }
+  .status-pill {
+    font-size: 10px;
+    font-weight: 800;
+    padding: 4px 8px;
+    border-radius: 8px;
+    background: rgba(255,255,255,0.08);
+    color: #E2E8F0;
+  }
+  .status-pill.done { background: rgba(37,211,102,0.16); color: var(--green); }
+  .status-pill.btn-finish { background: var(--blue); color: #05131C; }
+  .status-pill.new { background: var(--gold); color: #090B0F; }
+
+  /* ==================== VISTA ADMIN ==================== */
+  .admin-hero {
+    background: linear-gradient(135deg, #1A2130 0%, #10151F 100%);
+    border: 1px solid rgba(212,175,55,0.35);
+    border-radius: 16px;
+    padding: 13px 14px;
+    margin-bottom: 10px;
+  }
+  .admin-total {
+    font-size: 26px;
+    font-weight: 900;
+    color: var(--gold-hi);
+    letter-spacing: -0.5px;
+    margin: 3px 0;
+  }
+  .bar-row {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+  }
+  .bar-top {
+    display: flex;
+    justify-content: space-between;
     font-size: 12px;
     font-weight: 700;
-    cursor: pointer;
-  }
-  .tab-btn.active {
-    background: rgba(212,175,55,0.18);
-    border-color: var(--gold);
-    color: var(--gold-light);
-  }
-  .quick-nav {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 5px;
-  }
-  .nav-chip {
-    background: #161B24;
-    border: 1px solid rgba(255,255,255,0.08);
-    color: #CBD5E1;
-    font-size: 10.5px;
-    font-weight: 600;
-    padding: 6px 4px;
-    border-radius: 8px;
-    cursor: pointer;
-  }
-  .nav-chip:hover { border-color: var(--gold); color: var(--gold-light); }
-  .play-btn {
-    background: linear-gradient(135deg, var(--gold), #B8860B);
-    color: #0B0D10;
-    border: none;
-    padding: 11px;
-    border-radius: 12px;
-    font-weight: 900;
-    font-size: 13px;
-    cursor: pointer;
-  }
-
-  /* PANEL DERECHO DE GUIONES Y CONTROL MANUAL */
-  .side-panel {
-    width: 420px;
-    max-width: 100%;
-    background: var(--panel);
-    border: 1px solid rgba(255,255,255,0.09);
-    border-radius: 22px;
-    padding: 20px;
-  }
-  .side-panel h2 {
-    font-size: 16px;
-    color: var(--gold-light);
     margin-bottom: 6px;
   }
-  .side-panel p.desc {
+  .bar-track {
+    height: 6px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, var(--gold), var(--gold-hi));
+    transition: width 0.8s ease;
+  }
+  .bar-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10.5px;
+    color: var(--muted);
+    margin-top: 5px;
+  }
+
+  /* ==================== SUBTÍTULO DINÁMICO INFERIOR ==================== */
+  .caption-bar {
+    position: absolute;
+    bottom: 14px;
+    left: 12px;
+    right: 12px;
+    background: rgba(8, 10, 14, 0.92);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(212,175,55,0.35);
+    border-radius: 14px;
+    padding: 10px 13px;
+    z-index: 75;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: all 0.35s ease;
+    pointer-events: none;
+  }
+  .caption-bar.show { opacity: 1; transform: translateY(0); }
+  .cap-step {
+    font-size: 9.5px;
+    font-weight: 900;
+    text-transform: uppercase;
+    color: var(--gold-hi);
+    letter-spacing: 0.7px;
+    margin-bottom: 2px;
+  }
+  .cap-txt {
+    font-size: 12.2px;
+    font-weight: 600;
+    line-height: 1.32;
+    color: #F8FAFC;
+  }
+
+  /* ==================== CIERRE COMERCIAL (OUTRO) ==================== */
+  .outro-overlay {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at top, #1D2434 0%, #07090D 75%);
+    z-index: 82;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 28px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.6s ease;
+  }
+  .outro-overlay.show { opacity: 1; }
+  .outro-logo { font-size: 32px; font-weight: 900; letter-spacing: 1px; margin-bottom: 8px; }
+  .outro-logo span { color: var(--gold); }
+  .outro-sub { font-size: 13.5px; color: var(--muted); line-height: 1.45; margin-bottom: 20px; }
+  .outro-pill {
+    background: linear-gradient(135deg, var(--gold), #B68A1E);
+    color: #080A0F;
+    font-weight: 900;
+    font-size: 13px;
+    padding: 12px 22px;
+    border-radius: 99px;
+    box-shadow: 0 12px 28px rgba(212,175,55,0.35);
+  }
+
+  /* ==================== CURSOR TÁCTIL FLUIDO ==================== */
+  .touch-cursor {
+    position: absolute;
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    background: rgba(246, 216, 118, 0.85);
+    border: 2px solid #0B0E14;
+    box-shadow: 0 4px 16px rgba(212,175,55,0.75);
+    z-index: 90;
+    pointer-events: none;
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1);
+    transition: left 0.65s cubic-bezier(0.22, 1, 0.36, 1), top 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease, transform 0.15s ease;
+  }
+  .touch-cursor.tap {
+    transform: translate(-50%, -50%) scale(0.78);
+  }
+  .touch-cursor.tap::after {
+    content: "";
+    position: absolute;
+    inset: -12px;
+    border-radius: 50%;
+    border: 2px solid var(--gold-hi);
+    animation: tapRipple 0.5s ease-out;
+  }
+  @keyframes tapRipple {
+    0% { transform: scale(0.4); opacity: 1; }
+    100% { transform: scale(1.9); opacity: 0; }
+  }
+
+  /* ==================== CONTEO REGRESIVO 3-2-1 ==================== */
+  .countdown-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(5, 6, 8, 0.88);
+    backdrop-filter: blur(6px);
+    z-index: 99;
+    display: none;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+  }
+  .countdown-overlay.show { display: flex; }
+  .countdown-num {
+    font-size: 72px;
+    font-weight: 900;
+    color: var(--gold-hi);
+    text-shadow: 0 0 30px rgba(212,175,55,0.6);
+  }
+  .countdown-hint { font-size: 12px; color: var(--muted); margin-top: 8px; }
+
+  /* ==================== PANEL LATERAL DE CONTROL Y GUIONES ==================== */
+  .studio-panel {
+    width: 430px;
+    max-width: 100%;
+    background: #10141D;
+    border: 1px solid rgba(255,255,255,0.09);
+    border-radius: 24px;
+    padding: 22px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+  }
+  .studio-panel h1 {
+    font-size: 18px;
+    color: var(--gold-hi);
+    margin-bottom: 4px;
+  }
+  .studio-panel p.lead {
     font-size: 12.5px;
     color: var(--muted);
     line-height: 1.45;
     margin-bottom: 14px;
   }
-  .script-area {
-    background: #080A0E;
-    border: 1px solid rgba(255,255,255,0.08);
-    border-radius: 12px;
-    padding: 13px;
-    font-size: 12.5px;
-    line-height: 1.55;
-    color: #E2E8F0;
-    white-space: pre-line;
+  .mode-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
     margin-bottom: 12px;
-    max-height: 320px;
-    overflow-y: auto;
   }
-  .action-btn {
+  .mode-btn {
+    background: #1A2130;
+    border: 1px solid transparent;
+    color: var(--muted);
+    padding: 10px 8px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .mode-btn.active {
+    background: rgba(212,175,55,0.16);
+    border-color: var(--gold);
+    color: var(--gold-hi);
+  }
+  .btn-play-main {
     width: 100%;
-    background: #1E2533;
-    border: 1px solid rgba(212,175,55,0.45);
-    color: #FFF;
-    padding: 10px;
-    border-radius: 10px;
-    font-weight: 700;
-    font-size: 12.5px;
+    background: linear-gradient(135deg, var(--gold), #B68A1E);
+    color: #080A0F;
+    border: none;
+    padding: 12px;
+    border-radius: 12px;
+    font-weight: 900;
+    font-size: 13.5px;
     cursor: pointer;
     margin-bottom: 8px;
   }
-  .action-btn:hover { background: #283245; }
+  .btn-secondary {
+    width: 100%;
+    background: #18202E;
+    color: #E2E8F0;
+    border: 1px solid rgba(255,255,255,0.12);
+    padding: 10px;
+    border-radius: 11px;
+    font-weight: 700;
+    font-size: 12.5px;
+    cursor: pointer;
+    margin-bottom: 14px;
+  }
+  .script-box {
+    background: #07090D;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px;
+    padding: 13px;
+    font-size: 12px;
+    line-height: 1.55;
+    color: #CBD5E1;
+    white-space: pre-line;
+    max-height: 250px;
+    overflow-y: auto;
+    margin-bottom: 10px;
+  }
+  .btn-copy {
+    width: 100%;
+    background: rgba(37,211,102,0.15);
+    border: 1px solid rgba(37,211,102,0.45);
+    color: var(--green);
+    padding: 10px;
+    border-radius: 11px;
+    font-weight: 800;
+    font-size: 12.5px;
+    cursor: pointer;
+  }
 
   @media (max-width: 860px) {
     body { flex-direction: column; }
@@ -283,222 +660,547 @@
 </head>
 <body>
 
-  <div class="phone-stage">
-    <div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
-    <div class="view-pill" id="viewPill"><span class="dot"></span> <span id="viewLabel">App Real • Inicio</span></div>
+  <!-- ==================== TELÉFONO 9:16 (ZONA LIMPIA DE GRABACIÓN) ==================== -->
+  <div class="stage-container" id="stage">
+    <div class="video-progress"><div class="video-progress-fill" id="progressFill"></div></div>
 
-    <div class="app-viewport">
-      <iframe id="realAppFrame" src="index.html"></iframe>
+    <div class="status-bar">
+      <span>4:12</span>
+      <div class="notch"></div>
+      <span>5G 100%</span>
     </div>
 
-    <div class="fake-cursor" id="cursor"></div>
-
-    <div class="caption-toast" id="captionToast">
-      <div class="caption-tag" id="captionTag">VISTA EN VIVO</div>
-      <div class="caption-text" id="captionText">Cargando aplicación real...</div>
+    <div class="role-banner" id="roleBanner">
+      <span class="role-dot"></span>
+      <span id="roleLabel">1. Vista Cliente • Reservar Cita</span>
     </div>
 
-    <div class="controls-dock" id="controlsDock">
-      <div class="mode-tabs">
-        <button class="tab-btn active" id="tabDemo" onclick="setMode('demo')">🎬 Tour Real Admin + Barbero (36s)</button>
-        <button class="tab-btn" id="tabPromo" onclick="setMode('promo')">🔥 Promo Rápida en App (28s)</button>
+    <!-- Notificación Push / WhatsApp -->
+    <div class="push-notif" id="pushNotif">
+      <div class="push-head"><span id="pushTitle">WHATSAPP • FUTBARBER</span><span>AHORA</span></div>
+      <div class="push-body" id="pushBody"></div>
+    </div>
+
+    <!-- PISTA CONTINUA DE 3 VISTAS (CLIENTE -> BARBERO -> ADMIN) -->
+    <div class="views-track" id="viewsTrack">
+
+      <!-- ===== VISTA 1: CLIENTE REGISTRANDO RESERVA ===== -->
+      <div class="app-view" id="viewClient">
+        <div class="scroll-canvas" id="scrollClient">
+          <div class="app-top">
+            <div class="logo-txt">FUT<span>BARBER</span></div>
+            <div class="sub-tag">Reserva Online</div>
+          </div>
+
+          <div class="section-label">1. Elige tu servicio</div>
+          <div class="service-card" id="srv1">
+            <div><div class="srv-title">Corte Clásico / Fade</div><div class="srv-meta">30 min • Lavado incluido</div></div>
+            <div class="srv-price">$25.000</div>
+          </div>
+          <div class="service-card" id="srv2">
+            <div><div class="srv-title">Corte + Barba VIP ✂️</div><div class="srv-meta">45 min • Toalla caliente</div></div>
+            <div class="srv-price">$35.000</div>
+          </div>
+
+          <div class="section-label">2. Elige tu barbero</div>
+          <div class="barbers-grid">
+            <div class="barber-chip" id="barber1">
+              <div class="avatar">CM</div>
+              <div class="b-name">Carlos M.</div>
+              <div class="b-role">★ 4.9</div>
+            </div>
+            <div class="barber-chip" id="barber2">
+              <div class="avatar">AR</div>
+              <div class="b-name">Andrés R.</div>
+              <div class="b-role">★ 4.8</div>
+            </div>
+            <div class="barber-chip" id="barber3">
+              <div class="avatar">ML</div>
+              <div class="b-name">Mateo L.</div>
+              <div class="b-role">★ 4.9</div>
+            </div>
+          </div>
+
+          <div class="section-label">3. Hora disponible hoy</div>
+          <div class="slots-grid">
+            <div class="slot-btn busy">3:00 PM</div>
+            <div class="slot-btn busy">3:45 PM</div>
+            <div class="slot-btn" id="slot430">4:30 PM</div>
+            <div class="slot-btn">5:15 PM</div>
+            <div class="slot-btn">6:00 PM</div>
+            <div class="slot-btn">6:45 PM</div>
+          </div>
+
+          <div class="section-label">4. Tus datos</div>
+          <div class="field-box" id="boxName">
+            <div class="field-lbl">Nombre completo</div>
+            <div class="field-val" id="valName"></div>
+          </div>
+          <div class="field-box" id="boxPhone">
+            <div class="field-lbl">WhatsApp de confirmación</div>
+            <div class="field-val" id="valPhone"></div>
+          </div>
+
+          <div class="cta-app-btn" id="btnConfirmBook">Confirmar Reserva por WhatsApp</div>
+        </div>
       </div>
-      <div class="quick-nav">
-        <button class="nav-chip" onclick="loadPage('index.html', 'Inicio App')">🏠 Inicio</button>
-        <button class="nav-chip" onclick="loadPage('reservas.html', 'Agendar Cita')">📅 Reservas</button>
-        <button class="nav-chip" onclick="loadPage('dashboard.html', 'Panel Admin')">👑 Admin</button>
-        <button class="nav-chip" onclick="loadPage('barbero.html', 'Vista Barbero')">✂️ Barbero</button>
+
+      <!-- ===== VISTA 2: BARBERO VIENDO SU AGENDA DEL DÍA ===== -->
+      <div class="app-view" id="viewBarber">
+        <div class="scroll-canvas" id="scrollBarber">
+          <div class="app-top">
+            <div class="logo-txt">Hola, <span>Carlos M.</span></div>
+            <div class="sub-tag">Silla #1 • Activa</div>
+          </div>
+
+          <div class="kpi-row">
+            <div class="kpi-card">
+              <div class="kpi-lbl">Citas Hoy</div>
+              <div class="kpi-num" id="barberCount">7</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-lbl">Tu Comisión (50%)</div>
+              <div class="kpi-num gold" id="barberComm">$140.000</div>
+            </div>
+          </div>
+
+          <div class="section-label">Tu Agenda de Hoy</div>
+
+          <div class="agenda-item done">
+            <div>
+              <div class="ag-time">2:00 PM</div>
+              <div class="ag-client">Santiago Pérez</div>
+              <div class="ag-srv">Corte Fade • $25.000</div>
+            </div>
+            <div class="status-pill done">✓ Listo</div>
+          </div>
+
+          <div class="agenda-item active-chair" id="activeChairItem">
+            <div>
+              <div class="ag-time">3:45 PM • EN SILLA</div>
+              <div class="ag-client">David Morales</div>
+              <div class="ag-srv">Corte + Barba VIP • $35.000</div>
+            </div>
+            <div class="status-pill btn-finish" id="btnFinishCut">Finalizar</div>
+          </div>
+
+          <!-- Nueva reserva que entra en vivo desde el Cliente -->
+          <div class="agenda-item new-booking" id="newBookingItem">
+            <div>
+              <div class="ag-time">4:30 PM • NUEVA</div>
+              <div class="ag-client">Julián Gómez</div>
+              <div class="ag-srv">Corte + Barba VIP • $35.000</div>
+            </div>
+            <div class="status-pill new">Confirmada</div>
+          </div>
+
+          <div class="agenda-item">
+            <div>
+              <div class="ag-time">5:15 PM</div>
+              <div class="ag-client">Felipe Castro</div>
+              <div class="ag-srv">Corte Clásico • $25.000</div>
+            </div>
+            <div class="status-pill">Pendiente</div>
+          </div>
+        </div>
       </div>
-      <button class="play-btn" onclick="runTour()">▶ Grabar Tour Automático (Oculta Controles)</button>
+
+      <!-- ===== VISTA 3: ADMINISTRADOR CONTROL TOTAL ===== -->
+      <div class="app-view" id="viewAdmin">
+        <div class="scroll-canvas" id="scrollAdmin">
+          <div class="app-top">
+            <div class="logo-txt">Panel <span>Admin</span></div>
+            <div class="sub-tag">En Vivo • Hoy</div>
+          </div>
+
+          <div class="admin-hero">
+            <div class="kpi-lbl">Ingresos Totales del Día</div>
+            <div class="admin-total" id="adminRevenue">$560.000</div>
+            <div style="font-size:11px; color:var(--green); font-weight:700;" id="adminSub">
+              ● 18 citas agendadas • 0 inasistencias
+            </div>
+          </div>
+
+          <div class="kpi-row">
+            <div class="kpi-card">
+              <div class="kpi-lbl">Pago Barberos</div>
+              <div class="kpi-num gold" id="adminPayBarbers">$280.000</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-lbl">Utilidad Neta</div>
+              <div class="kpi-num green" id="adminProfit">$280.000</div>
+            </div>
+          </div>
+
+          <div class="section-label">Rendimiento y Comisiones por Silla</div>
+
+          <div class="bar-row">
+            <div class="bar-top"><span>Carlos Mendoza (Silla 1)</span><span style="color:var(--gold-hi);" id="admCarlosPay">$157.500</span></div>
+            <div class="bar-track"><div class="bar-fill" id="barCarlos" style="width:76%;"></div></div>
+            <div class="bar-meta"><span>8 servicios • +1 nueva (4:30 PM)</span><span>50% comisión</span></div>
+          </div>
+
+          <div class="bar-row">
+            <div class="bar-top"><span>Andrés Rojas (Silla 2)</span><span style="color:var(--gold-hi);">$122.500</span></div>
+            <div class="bar-track"><div class="bar-fill" style="width:62%;"></div></div>
+            <div class="bar-meta"><span>7 servicios completados</span><span>50% comisión</span></div>
+          </div>
+
+          <div class="bar-row">
+            <div class="bar-top"><span>Mateo López (Silla 3)</span><span style="color:var(--gold-hi);">$87.500</span></div>
+            <div class="bar-track"><div class="bar-fill" style="width:45%;"></div></div>
+            <div class="bar-meta"><span>5 servicios completados</span><span>50% comisión</span></div>
+          </div>
+
+          <div class="section-label">Última Reserva Sincronizada</div>
+          <div class="agenda-item done" style="border-left-color:var(--gold);">
+            <div>
+              <div class="ag-time">4:30 PM • WHATSAPP OK</div>
+              <div class="ag-client">Julián Gómez → Carlos M.</div>
+              <div class="ag-srv">Corte + Barba VIP • $35.000</div>
+            </div>
+            <div class="status-pill new">En vivo</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Cursor táctil animado -->
+    <div class="touch-cursor" id="cursor"></div>
+
+    <!-- Subtítulo dinámico inferior -->
+    <div class="caption-bar" id="captionBar">
+      <div class="cap-step" id="capStep">PASO 1 • CLIENTE</div>
+      <div class="cap-txt" id="capTxt">El cliente elige servicio, barbero y hora en segundos.</div>
+    </div>
+
+    <!-- Outro comercial limpio -->
+    <div class="outro-overlay" id="outroOverlay">
+      <div class="outro-logo">FUT<span>BARBER</span></div>
+      <div class="outro-sub">Reservas online, agenda por barbero y control total de caja desde tu celular.</div>
+      <div class="outro-pill">✂️ Actívalo hoy en tu barbería</div>
+    </div>
+
+    <!-- Conteo regresivo 3-2-1 -->
+    <div class="countdown-overlay" id="countdownOverlay">
+      <div class="countdown-num" id="countdownNum">3</div>
+      <div class="countdown-hint">Prepara tu grabadora de pantalla...</div>
     </div>
   </div>
 
-  <div class="side-panel">
-    <h2 id="panelTitle">🎙️ Guion Voz IA — Tour Real Admin + Barbero (36s)</h2>
-    <p class="desc">Este estudio carga tus páginas reales (<b>index.html</b>, <b>reservas.html</b>, <b>dashboard.html</b> y <b>barbero.html</b>) dentro del marco 9:16 y navega automáticamente entre la vista del Administrador y la del Barbero.</p>
-    <div class="script-area" id="scriptBox"></div>
-    <button class="action-btn" onclick="copyScript()">📋 Copiar Guion para ElevenLabs / CapCut</button>
+  <!-- ==================== PANEL LATERAL DE CONTROL Y GUIONES ==================== -->
+  <div class="studio-panel">
+    <h1>🎬 Estudio Fluido — Futbarber</h1>
+    <p class="lead">Todo ocurre en vivo y sin cortes: el <b>Cliente</b> agenda paso a paso, el <b>Barbero</b> recibe la cita y cobra su comisión, y el <b>Admin</b> ve el cierre total en tiempo real.</p>
+
+    <div class="mode-grid">
+      <button class="mode-btn active" id="btnModeDemo" onclick="selectMode('demo')">🎬 Demo Completa (42s)</button>
+      <button class="mode-btn" id="btnModePromo" onclick="selectMode('promo')">🔥 Promo Rápida (28s)</button>
+    </div>
+
+    <button class="btn-play-main" onclick="startWithCountdown()">▶ Iniciar Grabación (Conteo 3-2-1)</button>
+    <button class="btn-secondary" onclick="resetAll()">↺ Reiniciar Escena</button>
+
+    <div class="script-box" id="scriptBox"></div>
+    <button class="btn-copy" id="btnCopy" onclick="copyScript()">📋 Copiar Guion para ElevenLabs / CapCut</button>
   </div>
 
 <script>
-  const baseUrl = window.location.href.includes('barberia-app-liart-alpha.vercel.app')
-    ? 'https://barberia-app-liart-alpha.vercel.app/'
-    : './';
-
-  const tours = {
-    demo: [
-      {
-        page: 'index.html',
-        pill: 'App Real • Portada',
-        tag: '1. ACCESO DIRECTO',
-        text: 'Así entra tu cliente o equipo a la plataforma real de Futbarber desde el celular.',
-        duration: 6000,
-        cursor: { x: 50, y: 68, clickAt: 4200 },
-        zoom: 'scale(1) translateY(0px)'
-      },
-      {
-        page: 'reservas.html',
-        pill: 'Flujo de Reserva • 3 Toques',
-        tag: '2. AGENDAMIENTO EN VIVO',
-        text: 'El cliente o recepcionista elige servicio, barbero y horario disponible en segundos.',
-        duration: 9000,
-        cursor: { x: 52, y: 46, clickAt: 3500 },
-        zoom: 'scale(1.04) translateY(-10px)'
-      },
-      {
-        page: 'dashboard.html',
-        pill: 'Vista Administrador • Control Total',
-        tag: '3. PANEL DEL ADMINISTRADOR',
-        text: 'Desde el panel Admin controlas las citas del día, ingresos totales y porcentajes de cada silla.',
-        duration: 11000,
-        cursor: { x: 48, y: 38, clickAt: 4000 },
-        zoom: 'scale(1.05) translateY(-18px)'
-      },
-      {
-        page: 'barbero.html',
-        pill: 'Vista Barbero • Agenda y Comisión',
-        tag: '4. PANEL DEL BARBERO',
-        text: 'Y cada barbero entra a su propia vista para ver sus turnos asignados y lo que lleva ganado hoy.',
-        duration: 10000,
-        cursor: { x: 50, y: 54, clickAt: 4500 },
-        zoom: 'scale(1.04) translateY(-12px)'
-      }
-    ],
-    promo: [
-      {
-        page: 'reservas.html',
-        pill: 'Citas en 3 Toques',
-        tag: 'ORDENA TU BARBERÍA',
-        text: 'Olvídate del cuaderno: agenda cada corte y confirma por WhatsApp desde la misma app.',
-        duration: 9000,
-        cursor: { x: 50, y: 55, clickAt: 4000 },
-        zoom: 'scale(1.04) translateY(-12px)'
-      },
-      {
-        page: 'dashboard.html',
-        pill: 'Panel Administrador',
-        tag: 'CONTROL DE CAJA Y SILLAS',
-        text: 'Visualiza en tiempo real cuánto produce tu barbería y cuadra el cierre sin calculadora.',
-        duration: 10000,
-        cursor: { x: 50, y: 40, clickAt: 4500 },
-        zoom: 'scale(1.05) translateY(-20px)'
-      },
-      {
-        page: 'barbero.html',
-        pill: 'Vista Barbero',
-        tag: 'TRANSPARENCIA PARA TU EQUIPO',
-        text: 'Tus barberos revisan sus citas y comisiones al instante desde su propio celular.',
-        duration: 9000,
-        cursor: { x: 50, y: 52, clickAt: 4200 },
-        zoom: 'scale(1.03) translateY(-8px)'
-      }
-    ]
-  };
-
   const scripts = {
-    demo: `[0:00 - 0:06] Así se ve por dentro la aplicación real de Futbarber funcionando desde cualquier celular.
+    demo: `[0:00 - 0:15] Así funciona Futbarber de principio a fin. Primero, tu cliente entra desde su celular, elige su servicio, selecciona a su barbero favorito, escoge la hora disponible y confirma en segundos recibiendo su recordatorio automático por WhatsApp.
 
-[0:06 - 0:15] Primero, en la pantalla de reservas se elige el servicio, el barbero y la hora en tres toques, dejando lista la confirmación por WhatsApp.
+[0:15 - 0:28] Al instante, el barbero ve la nueva cita aparecer en su agenda diaria. Cuando termina un corte, presiona finalizar y su comisión del día se suma automáticamente sin calculadora.
 
-[0:15 - 0:26] Luego, desde el panel del Administrador, tienes el control total de todas las sillas, las citas del día y el cuadre automático de caja.
+[0:28 - 0:42] Y tú, como administrador, ves todo en tiempo real desde un solo panel: ingresos totales, utilidad neta, comisiones por silla y cada reserva confirmada. Activa Futbarber hoy y lleva tu barbería a otro nivel.`,
 
-[0:26 - 0:36] Y cada barbero cuenta con su propia vista independiente para revisar sus próximos turnos y sus comisiones ganadas al instante. Actívala hoy en tu barbería.`,
+    promo: `[0:00 - 0:10] Deja de perder clientes en chats sueltos. Con Futbarber tu cliente agenda servicio, barbero y hora en segundos con confirmación por WhatsApp.
 
-    promo: `[0:00 - 0:09] Así funciona Futbarber en vivo: tus clientes agendan en segundos y tú dejas atrás el desorden de los chats sueltos.
+[0:10 - 0:19] Cada barbero ve su agenda en vivo y su comisión se calcula sola al terminar cada corte.
 
-[0:09 - 0:19] Desde el panel de Administrador controlas los ingresos del día y las comisiones de cada silla automáticamente.
-
-[0:19 - 0:28] Y cada barbero ve sus citas y ganancias en tiempo real desde su propio celular. Escríbenos y activa Futbarber hoy.`
+[0:19 - 0:28] Y tú controlas ingresos, sillas y cierre de caja desde tu celular. Escríbenos y activa Futbarber hoy.`
   };
 
   let currentMode = 'demo';
-  let stepTimeout = null;
-  let clickTimeout = null;
+  let timers = [];
 
-  function loadPage(file, label) {
-    const frame = document.getElementById('realAppFrame');
-    frame.src = baseUrl + file;
-    document.getElementById('viewLabel').textContent = label;
+  function schedule(fn, ms) {
+    const id = setTimeout(fn, ms);
+    timers.push(id);
   }
 
-  function setMode(mode) {
+  function clearAllTimers() {
+    timers.forEach(clearTimeout);
+    timers = [];
+  }
+
+  function selectMode(mode) {
     currentMode = mode;
-    document.getElementById('tabDemo').classList.toggle('active', mode === 'demo');
-    document.getElementById('tabPromo').classList.toggle('active', mode === 'promo');
-    document.getElementById('panelTitle').textContent = mode === 'demo'
-      ? '🎙️ Guion Voz IA — Tour Real Admin + Barbero (36s)'
-      : '🎙️ Guion Voz IA — Promo Rápida en App (28s)';
+    document.getElementById('btnModeDemo').classList.toggle('active', mode === 'demo');
+    document.getElementById('btnModePromo').classList.toggle('active', mode === 'promo');
     document.getElementById('scriptBox').textContent = scripts[mode];
-    resetPlayer();
+    resetAll();
   }
 
-  function resetPlayer() {
-    clearTimeout(stepTimeout);
-    clearTimeout(clickTimeout);
-    document.getElementById('progressBar').style.width = '0%';
-    document.getElementById('cursor').style.opacity = '0';
-    document.getElementById('captionToast').classList.remove('show');
-    document.getElementById('realAppFrame').style.transform = 'scale(1) translateY(0px)';
-    loadPage('index.html', 'App Real • Inicio');
-  }
-
-  function runTour() {
-    const dock = document.getElementById('controlsDock');
-    const toast = document.getElementById('captionToast');
-    const cursor = document.getElementById('cursor');
-    const frame = document.getElementById('realAppFrame');
-    const steps = tours[currentMode];
-    const totalMs = steps.reduce((acc, s) => acc + s.duration, 0);
-
-    dock.classList.add('hidden');
-    let elapsed = 0;
-    let idx = 0;
-
-    function nextStep() {
-      if (idx >= steps.length) {
-        document.getElementById('progressBar').style.width = '100%';
-        setTimeout(() => {
-          dock.classList.remove('hidden');
-          resetPlayer();
-        }, 1200);
-        return;
-      }
-
-      const s = steps[idx];
-      loadPage(s.page, s.pill);
-      frame.style.transform = s.zoom;
-
-      document.getElementById('captionTag').textContent = s.tag;
-      document.getElementById('captionText').textContent = s.text;
-      toast.classList.add('show');
-
-      cursor.style.opacity = '1';
-      cursor.style.left = s.cursor.x + '%';
-      cursor.style.top = s.cursor.y + '%';
-      cursor.classList.remove('clicking');
-
-      clickTimeout = setTimeout(() => {
-        cursor.classList.add('clicking');
-      }, s.cursor.clickAt);
-
-      elapsed += s.duration;
-      document.getElementById('progressBar').style.width = `${Math.min(100, (elapsed / totalMs) * 100)}%`;
-
-      idx++;
-      stepTimeout = setTimeout(nextStep, s.duration);
+  function moveCursor(x, y, tap = false) {
+    const c = document.getElementById('cursor');
+    c.style.opacity = '1';
+    c.style.left = x + 'px';
+    c.style.top = y + 'px';
+    c.classList.remove('tap');
+    if (tap) {
+      schedule(() => {
+        c.classList.add('tap');
+        schedule(() => c.classList.remove('tap'), 420);
+      }, 520);
     }
+  }
 
-    nextStep();
+  function hideCursor() {
+    document.getElementById('cursor').style.opacity = '0';
+  }
+
+  function setCaption(step, text) {
+    const bar = document.getElementById('captionBar');
+    document.getElementById('capStep').textContent = step;
+    document.getElementById('capTxt').textContent = text;
+    bar.classList.add('show');
+  }
+
+  function showPush(title, body, isGold = false, duration = 3400) {
+    const p = document.getElementById('pushNotif');
+    p.classList.toggle('gold-notif', isGold);
+    document.getElementById('pushTitle').textContent = title;
+    document.getElementById('pushBody').innerHTML = body;
+    p.classList.add('show');
+    schedule(() => p.classList.remove('show'), duration);
+  }
+
+  function typeText(elId, boxId, text, speed = 55) {
+    const el = document.getElementById(elId);
+    const box = document.getElementById(boxId);
+    box.classList.add('typing');
+    el.innerHTML = '<span class="caret"></span>';
+    let i = 0;
+    function nextChar() {
+      if (i <= text.length) {
+        el.innerHTML = text.slice(0, i) + (i < text.length ? '<span class="caret"></span>' : '');
+        i++;
+        schedule(nextChar, speed);
+      } else {
+        box.classList.remove('typing');
+      }
+    }
+    nextChar();
+  }
+
+  function animateNumber(elId, from, to, duration = 900, prefix = '$') {
+    const el = document.getElementById(elId);
+    const start = performance.now();
+    function frame(now) {
+      const p = Math.min(1, (now - start) / duration);
+      const val = Math.round(from + (to - from) * (1 - Math.pow(1 - p, 3)));
+      el.textContent = prefix + val.toLocaleString('es-CO');
+      if (p < 1) requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function resetAll() {
+    clearAllTimers();
+    document.getElementById('progressFill').style.width = '0%';
+    document.getElementById('viewsTrack').style.transform = 'translateX(0px)';
+    document.getElementById('scrollClient').style.transform = 'translateY(0px)';
+    document.getElementById('scrollBarber').style.transform = 'translateY(0px)';
+    document.getElementById('scrollAdmin').style.transform = 'translateY(0px)';
+    document.getElementById('roleLabel').textContent = '1. Vista Cliente • Reservar Cita';
+    document.getElementById('outroOverlay').classList.remove('show');
+    document.getElementById('pushNotif').classList.remove('show');
+    document.getElementById('captionBar').classList.remove('show');
+    hideCursor();
+
+    // Reset estados Cliente
+    document.getElementById('srv2').classList.remove('selected');
+    document.getElementById('barber1').classList.remove('selected');
+    document.getElementById('slot430').classList.remove('selected');
+    document.getElementById('valName').textContent = '';
+    document.getElementById('valPhone').textContent = '';
+    const btnC = document.getElementById('btnConfirmBook');
+    btnC.className = 'cta-app-btn';
+    btnC.textContent = 'Confirmar Reserva por WhatsApp';
+
+    // Reset estados Barbero
+    document.getElementById('barberCount').textContent = '7';
+    document.getElementById('barberComm').textContent = '$140.000';
+    document.getElementById('newBookingItem').classList.remove('visible');
+    const chair = document.getElementById('activeChairItem');
+    chair.className = 'agenda-item active-chair';
+    const btnF = document.getElementById('btnFinishCut');
+    btnF.className = 'status-pill btn-finish';
+    btnF.textContent = 'Finalizar';
+
+    // Reset estados Admin
+    document.getElementById('adminRevenue').textContent = '$560.000';
+    document.getElementById('adminPayBarbers').textContent = '$280.000';
+    document.getElementById('adminProfit').textContent = '$280.000';
+    document.getElementById('admCarlosPay').textContent = '$157.500';
+    document.getElementById('barCarlos').style.width = '76%';
+  }
+
+  function startWithCountdown() {
+    resetAll();
+    const overlay = document.getElementById('countdownOverlay');
+    const numEl = document.getElementById('countdownNum');
+    overlay.classList.add('show');
+    numEl.textContent = '3';
+    schedule(() => numEl.textContent = '2', 800);
+    schedule(() => numEl.textContent = '1', 1600);
+    schedule(() => {
+      overlay.classList.remove('show');
+      runAnimation(currentMode === 'promo' ? 0.67 : 1);
+    }, 2400);
+  }
+
+  function runAnimation(speedFactor) {
+    const t = ms => Math.round(ms * speedFactor);
+    const totalDuration = t(42000);
+
+    // Barra de progreso fluida
+    const startTs = performance.now();
+    function updateProgress() {
+      const elapsed = performance.now() - startTs;
+      const pct = Math.min(100, (elapsed / totalDuration) * 100);
+      document.getElementById('progressFill').style.width = pct + '%';
+      if (pct < 100 && timers.length > 0) requestAnimationFrame(updateProgress);
+    }
+    requestAnimationFrame(updateProgress);
+
+    // ==================== ACTO 1: CLIENTE RESERVA ====================
+    setCaption('PASO 1 • VISTA CLIENTE', 'El cliente elige su servicio en 1 toque desde el celular.');
+    schedule(() => moveCursor(180, 215, true), t(700));
+    schedule(() => document.getElementById('srv2').classList.add('selected'), t(1350));
+
+    // Selecciona barbero
+    schedule(() => {
+      setCaption('PASO 1 • VISTA CLIENTE', 'Selecciona a su barbero de confianza (Carlos M.).');
+      moveCursor(70, 325, true);
+    }, t(2800));
+    schedule(() => document.getElementById('barber1').classList.add('selected'), t(3450));
+
+    // Scroll suave hacia horas y datos
+    schedule(() => {
+      document.getElementById('scrollClient').style.transform = 'translateY(-195px)';
+      setCaption('PASO 1 • VISTA CLIENTE', 'Escoge horario disponible y escribe sus datos.');
+    }, t(4800));
+
+    // Selecciona hora 4:30 PM
+    schedule(() => moveCursor(285, 228, true), t(5600));
+    schedule(() => document.getElementById('slot430').classList.add('selected'), t(6200));
+
+    // Escribe nombre y teléfono en vivo
+    schedule(() => {
+      moveCursor(140, 345, false);
+      typeText('valName', 'boxName', 'Julián Gómez', t(55));
+    }, t(7200));
+
+    schedule(() => {
+      moveCursor(140, 405, false);
+      typeText('valPhone', 'boxPhone', '310 455 8920', t(48));
+    }, t(8800));
+
+    // Presiona Confirmar Reserva
+    schedule(() => moveCursor(180, 468, true), t(10600));
+    schedule(() => {
+      const btn = document.getElementById('btnConfirmBook');
+      btn.classList.add('pressed');
+      schedule(() => {
+        btn.classList.remove('pressed');
+        btn.classList.add('success');
+        btn.textContent = '✓ ¡Reserva Confirmada!';
+        setCaption('CONFIRMACIÓN AUTOMÁTICA', 'WhatsApp enviado al instante: cero inasistencias.');
+        showPush(
+          'WHATSAPP • FUTBARBER',
+          '<b>Hola Julián ✂️</b>, tu cita hoy <b>4:30 PM</b> con <b>Carlos M.</b> quedó confirmada.',
+          false,
+          t(3600)
+        );
+      }, 280);
+    }, t(11200));
+
+    // ==================== ACTO 2: BARBERO VE SU AGENDA ====================
+    schedule(() => {
+      hideCursor();
+      document.getElementById('viewsTrack').style.transform = 'translateX(-360px)';
+      document.getElementById('roleLabel').textContent = '2. Vista Barbero • Agenda del Día';
+      setCaption('PASO 2 • VISTA BARBERO', 'El barbero recibe la nueva cita en tiempo real en su celular.');
+    }, t(15200));
+
+    // Entra la nueva cita animada
+    schedule(() => {
+      showPush(
+        '🔔 NUEVA CITA AGENDADA',
+        '<b>Julián Gómez</b> reservó Corte + Barba VIP hoy a las <b>4:30 PM</b>.',
+        true,
+        t(3200)
+      );
+      document.getElementById('newBookingItem').classList.add('visible');
+      document.getElementById('barberCount').textContent = '8';
+    }, t(16600));
+
+    // Barbero finaliza el corte actual y sube su comisión
+    schedule(() => {
+      setCaption('COMISIÓN AUTOMÁTICA', 'Al finalizar cada corte, su comisión se actualiza al instante.');
+      moveCursor(292, 340, true);
+    }, t(20800));
+
+    schedule(() => {
+      const chair = document.getElementById('activeChairItem');
+      chair.classList.remove('active-chair');
+      chair.classList.add('done');
+      const btnF = document.getElementById('btnFinishCut');
+      btnF.className = 'status-pill done';
+      btnF.textContent = '✓ Listo';
+      animateNumber('barberComm', 140000, 157500, 1000);
+    }, t(21500));
+
+    // ==================== ACTO 3: ADMIN VE TODO ====================
+    schedule(() => {
+      hideCursor();
+      document.getElementById('viewsTrack').style.transform = 'translateX(-720px)';
+      document.getElementById('roleLabel').textContent = '3. Panel Admin • Control Total';
+      setCaption('PASO 3 • PANEL ADMINISTRADOR', 'Ves ingresos, utilidad neta y comisiones de cada silla en vivo.');
+    }, t(25800));
+
+    // Contadores del Admin se actualizan en vivo con el cierre del corte
+    schedule(() => {
+      animateNumber('adminRevenue', 560000, 595000, 1100);
+      animateNumber('adminPayBarbers', 280000, 297500, 1100);
+      animateNumber('adminProfit', 280000, 297500, 1100);
+      document.getElementById('barCarlos').style.width = '88%';
+      animateNumber('admCarlosPay', 157500, 175000, 1100);
+    }, t(27000));
+
+    // Scroll suave del Admin para ver todas las sillas y la última reserva
+    schedule(() => {
+      document.getElementById('scrollAdmin').style.transform = 'translateY(-155px)';
+      setCaption('CIERRE SIN ESTRÉS', 'Cada barbero liquidado y cada reserva sincronizada en 1 lugar.');
+    }, t(31200));
+
+    // Cierre comercial limpio
+    schedule(() => {
+      document.getElementById('captionBar').classList.remove('show');
+      document.getElementById('outroOverlay').classList.add('show');
+    }, t(37200));
   }
 
   function copyScript() {
     navigator.clipboard.writeText(scripts[currentMode]);
-    const btn = document.querySelector('.action-btn');
+    const btn = document.getElementById('btnCopy');
     btn.textContent = '✅ ¡Guion copiado!';
     setTimeout(() => btn.textContent = '📋 Copiar Guion para ElevenLabs / CapCut', 2000);
   }
 
-  setMode('demo');
+  selectMode('demo');
 </script>
 </body>
 </html>
